@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ultimate 7 | Ranjan Assistant</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --neon: #00f5d4; --purple: #9b5de5; --pink: #f15bb5; --glass: rgba(0, 0, 0, 0.8);
+        }
+
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            font-family: 'Rajdhani', sans-serif; overflow: hidden; background: #000; color: white;
+        }
+
+        .screen {
+            display: none; width: 100vw; height: 100vh;
+            flex-direction: column; justify-content: center; align-items: center;
+            position: absolute; top: 0; left: 0;
+        }
+        .active { display: flex; animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        #home { 
+            background: radial-gradient(circle, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.9) 100%), url("bg.png"); 
+            background-size: cover; background-position: center;
+        }
+        .game-bg { 
+            background: radial-gradient(circle, rgba(0,0,0,0.4) 0%, rgba(0,0,0,1) 100%), url("bg2.png"); 
+            background-size: cover; background-position: center;
+        }
+        #login-screen { background: #050505; z-index: 3000; }
+
+        #status-bar {
+            position: fixed; top: 0; width: 100%; padding: 15px 30px; display: flex; 
+            justify-content: space-between; background: rgba(0,0,0,0.9); border-bottom: 2px solid var(--neon); z-index: 1000; box-sizing: border-box;
+        }
+
+        .ultimate-title {
+            font-family: 'Orbitron', sans-serif; font-size: 70px; font-weight: 900; text-transform: uppercase;
+            background: linear-gradient(90deg, var(--neon), var(--purple), var(--pink), var(--neon));
+            background-size: 300%; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: glowMove 3s linear infinite; margin-bottom: 10px; filter: drop-shadow(0 0 15px var(--neon));
+        }
+
+        .menu-grid {
+            display: grid; grid-template-columns: repeat(2, minmax(200px, 1fr));
+            gap: 15px; width: 85%; max-width: 900px;
+        }
+
+        button {
+            background: linear-gradient(45deg, var(--neon), var(--purple));
+            border: none; border-radius: 12px; color: white;
+            padding: 12px; font-family: 'Orbitron', sans-serif;
+            font-weight: bold; cursor: pointer; transition: 0.3s;
+            text-transform: uppercase; box-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+        button:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 0 20px var(--neon); }
+        button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        #ranjan-container {
+            position: fixed; bottom: 30px; right: 30px;
+            width: 350px; display: none; flex-direction: column; align-items: flex-end; z-index: 100;
+        }
+        .ranjan-avatar {
+            width: 90px; height: 90px; background: #111; border: 4px solid var(--neon); border-radius: 50%;
+            box-shadow: 0 0 20px var(--neon); margin-bottom: 10px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50%" y="70%" text-anchor="middle" font-size="70">👨‍🚀</text></svg>');
+            background-size: 80%; background-position: center; background-repeat: no-repeat;
+            animation: float 3s ease-in-out infinite;
+        }
+        .ranjan-dialog { background: rgba(0,0,0,0.95); border: 2px solid var(--neon); border-radius: 20px 20px 0 20px; padding: 20px; color: white; }
+
+        .box { 
+            backdrop-filter: blur(15px); background: var(--glass); 
+            border-radius: 24px; padding: 30px; width: 90%; max-width: 450px; text-align: center; 
+            border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 0 40px rgba(0,0,0,0.8);
+        }
+        
+        input { 
+            width: 80%; padding: 12px; background: rgba(0,0,0,0.6); 
+            border: 1px solid var(--neon); border-radius: 10px; color: white; 
+            font-family: 'Orbitron'; text-align: center; font-size: 18px; margin-bottom: 15px; outline:none; 
+        }
+
+        .rps-hand { font-size: 60px; filter: drop-shadow(0 0 10px var(--neon)); transition: 0.2s; }
+        .kb-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 15px; }
+        .kb-btn { padding: 8px 2px; font-size: 11px; border-radius: 4px; }
+        
+        .mem-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+        .mem-tile { width: 100%; aspect-ratio: 1; background: #222; border-radius: 8px; border: 2px solid #444; cursor: pointer; transition: 0.3s; }
+        .mem-tile.active-tile { background: var(--neon); box-shadow: 0 0 15px var(--neon); }
+
+        @keyframes glowMove { 0% { background-position: 0%; } 100% { background-position: 300%; } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    </style>
+</head>
+<body>
+
+<audio id="clickSound" src="click.mp3"></audio>
+<audio id="winSound" src="win.mp3"></audio>
+<audio id="loseSound" src="lose.mp3"></audio>
+
+<div id="status-bar" style="display:none;">
+    <div><b id="display-name" style="color:var(--neon); font-family:Orbitron;">PILOT</b></div>
+    <div style="font-family:Orbitron; color:var(--pink);">XP: <span id="display-xp">0</span></div>
+</div>
+
+<div id="login-screen" class="screen active">
+    <div class="box">
+        <h1 style="font-family:Orbitron; color:var(--neon);">IDENTITY SCAN</h1>
+        <input type="text" id="user-in" placeholder="ENTER PILOT TAG">
+        <button onclick="initUser()" style="width:100%;">START ENGINE</button>
+    </div>
+</div>
+
+<div id="ranjan-container">
+    <div class="ranjan-avatar"></div>
+    <div class="ranjan-dialog">
+        <b style="color:var(--neon); font-family:Orbitron;">RANJAN</b>
+        <p id="ranjan-text"></p>
+        <button id="start-mission-btn" style="width:100%; display:none; padding:10px;">START MISSION</button>
+    </div>
+</div>
+
+<div id="home" class="screen">
+    <div class="ultimate-title">Ultimate 7</div>
+    <div class="menu-grid">
+        <button onclick="askRanjan('guess')">1. Proximity<div style="font-size:10px; opacity:0.6;">7 Attempts</div></button>
+        <button onclick="askRanjan('reflex')">2. Reflex<div style="font-size:10px; opacity:0.6;">15 Targets</div></button>
+        <button onclick="askRanjan('math')">3. Math War<div style="font-size:10px; opacity:0.6;">10 Correct</div></button>
+        <button onclick="askRanjan('hangman')">4. Hangman<div style="font-size:10px; opacity:0.6;">Save the Pilot</div></button>
+        <button onclick="askRanjan('color')">5. Color Clash<div style="font-size:10px; opacity:0.6;">Match Fast</div></button>
+        <button onclick="askRanjan('rps')">6. Bot Duel<div style="font-size:10px; opacity:0.6;">Win 5 Times</div></button>
+        <button onclick="askRanjan('memory')" style="grid-column: span 2; background: linear-gradient(45deg, var(--pink), var(--purple));">7. Memory Matrix<div style="font-size:10px; opacity:0.8;">Recall Sequence</div></button>
+    </div>
+    <button onclick="showLeaderboard()" style="margin-top:20px; background:var(--purple); width:200px;">🏆 RANKINGS</button>
+</div>
+
+<div id="game-screen" class="screen game-bg">
+    <div id="target" onclick="hitTarget()" style="position:absolute; display:none; width:60px; height:60px; background:var(--pink); border-radius:50%; box-shadow:0 0 25px var(--pink); cursor:pointer; z-index:100;"></div>
+    <div class="box">
+        <h2 id="game-title" style="color:var(--neon); margin:0;">GAME</h2>
+        <p id="stats" style="color:var(--purple); font-weight:bold;">XP: 0</p>
+        <hr style="opacity:0.2;">
+        <div id="game-area"></div>
+        <button onclick="goHome()" style="background:#222; width:100%; margin-top:20px;">🏠 EXIT HUB</button>
+    </div>
+</div>
+
+<script>
+let currentUser = "";
+let score = 0, botScore = 0, secretVal, currentMode = "";
+let hangWord = "", guessedLetters = [], mistakes = 0;
+let memSequence = [], playerSequence = [], canClick = false;
+
+const words = ["GALAXY", "NEBULA", "CYBER", "PLASMA", "ORBIT", "PILOT", "LASER", "SATURN", "ROBOT"];
+const instructions = {
+    guess: "PROXIMITY: Locate the hidden frequency (1-100). You have 7 attempts before signal loss.",
+    reflex: "REFLEX: Click 15 targets to clear the debris.",
+    math: "MATH: Solve 10 equations to recalibrate engines.",
+    hangman: "HANGMAN: Decipher the code or be left in deep space.",
+    color: "COLOR CLASH: Click the NAME, ignore the visual color!",
+    rps: "BOT DUEL: Defeat the security bot in a best of 5 duel.",
+    memory: "MEMORY MATRIX: Repeat the neon sequence to bypass security."
+};
+
+function initUser() {
+    let input = document.getElementById('user-in').value.trim();
+    if(!input) return;
+    currentUser = input;
+    let data = JSON.parse(localStorage.getItem('u7_xp')) || {};
+    if(!data[currentUser]) data[currentUser] = 0;
+    localStorage.setItem('u7_xp', JSON.stringify(data));
+    document.getElementById('login-screen').classList.remove('active');
+    document.getElementById('home').classList.add('active');
+    document.getElementById('status-bar').style.display = 'flex';
+    updateGlobalUI();
+    playSound("clickSound");
+    showRanjan("System Online. Pilot " + currentUser + " ready.");
+}
+
+function updateGlobalUI() {
+    let data = JSON.parse(localStorage.getItem('u7_xp'));
+    document.getElementById('display-name').innerText = currentUser.toUpperCase();
+    document.getElementById('display-xp').innerText = data[currentUser].toLocaleString();
+}
+
+function addXP(amt) {
+    let data = JSON.parse(localStorage.getItem('u7_xp'));
+    data[currentUser] += amt;
+    localStorage.setItem('u7_xp', JSON.stringify(data));
+    updateGlobalUI();
+}
+
+function showRanjan(text, showBtn = false) {
+    document.getElementById('ranjan-container').style.display = 'flex';
+    document.getElementById('ranjan-text').innerText = text;
+    let btn = document.getElementById('start-mission-btn');
+    btn.style.display = showBtn ? 'block' : 'none';
+    btn.onclick = () => { document.getElementById('ranjan-container').style.display = 'none'; startGame(); };
+}
+
+function askRanjan(mode) { 
+    playSound("clickSound"); 
+    currentMode = mode; 
+    showRanjan(instructions[mode], true); 
+}
+
+function goHome() { 
+    document.getElementById('game-screen').classList.remove('active');
+    document.getElementById('home').classList.add('active');
+    document.getElementById('target').style.display = 'none';
+}
+
+function startGame() {
+    score = 0; botScore = 0; mistakes = 0;
+    document.getElementById('game-screen').classList.add('active');
+    document.getElementById('home').classList.remove('active');
+    loadLevel();
+}
+
+function loadLevel() {
+    const area = document.getElementById('game-area');
+    area.innerHTML = "";
+    document.getElementById('game-title').innerText = currentMode.toUpperCase();
+    document.getElementById('stats').innerText = (currentMode === 'rps') ? `PILOT: ${score} | BOT: ${botScore}` : `XP: ${score}`;
+
+    if(currentMode === 'guess') {
+        secretVal = Math.floor(Math.random()*100)+1;
+        area.innerHTML = `
+            <p id="clue">T-MINUS 7 ATTEMPTS</p>
+            <input type="number" id="g-in" placeholder="1-100">
+            <button onclick="checkGuess()" style="width:100%">SCAN FREQUENCY</button>`;
+    } 
+    else if(currentMode === 'reflex') {
+        moveTarget();
+    } 
+    else if(currentMode === 'math') {
+        let a = Math.floor(Math.random()*20), b = Math.floor(Math.random()*20);
+        secretVal = a + b;
+        area.innerHTML = `<h2>${a} + ${b}</h2><input type="number" id="m-in" autofocus><button onclick="checkMath()" style="width:100%">ENTER</button>`;
+    } 
+    else if(currentMode === 'rps') {
+        area.innerHTML = `
+            <div id="rps-res" style="color:var(--neon); height:30px; font-weight:bold; font-size:20px;">READY?</div>
+            <div style="display:flex; justify-content:space-around; margin:15px 0;">
+                <div><div id="p-h" class="rps-hand">✊</div><p>YOU</p></div>
+                <div><div id="b-h" class="rps-hand">✊</div><p>BOT</p></div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                <button onclick="playRPS('Rock')">ROCK</button>
+                <button onclick="playRPS('Paper')">PAPER</button>
+                <button onclick="playRPS('Scissors')">SCISSORS</button>
+            </div>`;
+    }
+    else if(currentMode === 'hangman') {
+        hangWord = words[Math.floor(Math.random()*words.length)];
+        guessedLetters = []; mistakes = 0;
+        renderHangman();
+    }
+    else if(currentMode === 'color') {
+        const names = ["RED", "BLUE", "GREEN", "YELLOW", "PINK", "CYAN"];
+        const correct = names[Math.floor(Math.random()*names.length)];
+        const textCol = names[Math.floor(Math.random()*names.length)];
+        area.innerHTML = `
+            <p style="font-size:12px; opacity:0.6;">IDENTIFY THE NAME</p>
+            <h1 style="color:${textCol.toLowerCase()}; font-size:50px; margin:10px 0;">${correct}</h1>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                ${names.map(n => `<button onclick="checkColor('${n}','${correct}')">${n}</button>`).join('')}
+            </div>
+        `;
+    }
+    else if(currentMode === 'memory') {
+        score = 1; // Round number
+        area.innerHTML = `<p id="mem-status">WATCH SEQUENCE</p><div class="mem-grid" id="m-grid"></div>`;
+        for(let i=0; i<9; i++) {
+            let t = document.createElement('div');
+            t.className = 'mem-tile';
+            t.onclick = () => handleMemClick(i);
+            document.getElementById('m-grid').appendChild(t);
+        }
+        startMemRound();
+    }
+}
+
+// --- NEW/UPDATED GAME LOGIC ---
+
+function checkGuess() {
+    let v = document.getElementById('g-in').value;
+    mistakes++;
+    let attemptsLeft = 7 - mistakes;
+    
+    if(v == secretVal) { 
+        addXP(200); confetti(); playSound("winSound"); goHome(); 
+    } else {
+        if(attemptsLeft <= 0) {
+            playSound("loseSound"); goHome();
+        } else {
+            let diff = Math.abs(v - secretVal);
+            let hint = v > secretVal ? "LOWER" : "HIGHER";
+            let proximity = diff < 10 ? "!! CRITICAL PROXIMITY !!" : (diff < 25 ? "WARM" : "COLD");
+            document.getElementById('clue').innerText = `${proximity} | GO ${hint} (${attemptsLeft} Left)`;
+            playSound("clickSound");
+        }
+    }
+}
+
+function startMemRound() {
+    canClick = false;
+    playerSequence = [];
+    memSequence = [];
+    document.getElementById('mem-status').innerText = "WATCHING...";
+    for(let i=0; i < (score + 2); i++) memSequence.push(Math.floor(Math.random()*9));
+    
+    let i = 0;
+    let interval = setInterval(() => {
+        const tiles = document.querySelectorAll('.mem-tile');
+        tiles[memSequence[i]].classList.add('active-tile');
+        setTimeout(() => tiles[memSequence[i-1]].classList.remove('active-tile'), 400);
+        i++;
+        if(i >= memSequence.length) {
+            clearInterval(interval);
+            setTimeout(() => {
+                canClick = true;
+                document.getElementById('mem-status').innerText = "REPEAT!";
+            }, 600);
+        }
+    }, 800);
+}
+
+function handleMemClick(idx) {
+    if(!canClick) return;
+    const tiles = document.querySelectorAll('.mem-tile');
+    tiles[idx].classList.add('active-tile');
+    setTimeout(() => tiles[idx].classList.remove('active-tile'), 200);
+    
+    playerSequence.push(idx);
+    if(playerSequence[playerSequence.length-1] !== memSequence[playerSequence.length-1]) {
+        playSound("loseSound"); goHome();
+        return;
+    }
+    
+    if(playerSequence.length === memSequence.length) {
+        score++;
+        addXP(50);
+        if(score > 3) { // 3 Rounds to win
+            confetti(); playSound("winSound"); goHome();
+        } else {
+            playSound("winSound");
+            setTimeout(startMemRound, 1000);
+        }
+    }
+}
+
+// --- REMAINING LOGIC ---
+
+function hitTarget() { 
+    score++; addXP(10); playSound("clickSound"); 
+    if(score >= 15) { confetti(); playSound("winSound"); goHome(); } 
+    else { document.getElementById('stats').innerText = "XP: " + score; moveTarget(); }
+}
+
+function moveTarget() { 
+    let t = document.getElementById('target'); t.style.display='block'; 
+    t.style.left= 10 + Math.random()*70 + "%"; t.style.top= 20 + Math.random()*60 + "%"; 
+}
+
+function checkMath() {
+    if(document.getElementById('m-in').value == secretVal) { 
+        score++; addXP(20); playSound("clickSound");
+        if(score>=10) { confetti(); playSound("winSound"); goHome(); } else loadLevel(); 
+    }
+}
+
+function playRPS(user) {
+    const hands = {Rock:"✊", Paper:"✋", Scissors:"✌️"};
+    const moves = ['Rock','Paper','Scissors'];
+    let bot = moves[Math.floor(Math.random()*3)];
+    document.getElementById('p-h').innerText = hands[user];
+    document.getElementById('b-h').innerText = hands[bot];
+    let res = "";
+    if(user === bot) res = "DRAW";
+    else if((user=='Rock'&&bot=='Scissors')||(user=='Paper'&&bot=='Rock')||(user=='Scissors'&&bot=='Paper')) {
+        res = "WIN"; score++; addXP(20);
+    } else { res = "LOSE"; botScore++; }
+    document.getElementById('rps-res').innerText = res;
+    document.getElementById('stats').innerText = `PILOT: ${score} | BOT: ${botScore}`;
+    if(score >= 5) { confetti(); playSound("winSound"); setTimeout(goHome, 1000); }
+    else if(botScore >= 5) { playSound("loseSound"); setTimeout(goHome, 1000); }
+}
+
+function renderHangman() {
+    const area = document.getElementById('game-area');
+    let display = hangWord.split('').map(l => guessedLetters.includes(l) ? l : "_").join(" ");
+    area.innerHTML = `<h2 style="letter-spacing:8px; color:var(--neon);">${display}</h2>
+        <p style="color:var(--pink)">LIVES: ${6 - mistakes}</p><div class="kb-grid"></div>`;
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split('').forEach(l => {
+        let b = document.createElement('button'); b.className = "kb-btn"; b.innerText = l;
+        b.disabled = guessedLetters.includes(l);
+        b.onclick = () => {
+            guessedLetters.push(l);
+            if(!hangWord.includes(l)) { mistakes++; playSound("clickSound"); }
+            if(mistakes >= 6) { playSound("loseSound"); goHome(); }
+            else if(!hangWord.split('').some(char => !guessedLetters.includes(char))) {
+                addXP(150); confetti(); playSound("winSound"); goHome();
+            } else renderHangman();
+        };
+        area.querySelector('.kb-grid').appendChild(b);
+    });
+}
+
+function checkColor(choice, correct) {
+    if(choice === correct) {
+        score++; addXP(20); playSound("clickSound");
+        if(score >= 10) { confetti(); playSound("winSound"); goHome(); } else loadLevel();
+    } else { playSound("loseSound"); goHome(); }
+}
+
+function showLeaderboard() {
+    let data = JSON.parse(localStorage.getItem('u7_xp'));
+    let sorted = Object.entries(data).sort((a,b) => b[1]-a[1]);
+    alert("RANKINGS:\n" + sorted.map((x,i) => `${i+1}. ${x[0]}: ${x[1]}`).join('\n'));
+}
+
+function playSound(id) { 
+    let s=document.getElementById(id); 
+    if(s){ s.currentTime=0; s.play().catch(()=>{}); } 
+}
+</script>
+</body>
+</html>
